@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#171322">
+  <meta name="description" content="Corrida arcade de peças coloridas por labirintos e pistas cheias de obstáculos.">
+  <title>Chromatic Maze Race</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="game-shell">
+    <canvas id="game" aria-label="Corrida de peças coloridas em um labirinto"></canvas>
+
+    <section id="start-screen" class="overlay start-screen">
+      <button id="start-button" class="start-button" type="button">COMEÇAR</button>
+    </section>
+
+    <section id="race-hud" class="race-hud hidden" aria-live="polite">
+      <div class="hud-pill" id="stage-label">ETAPA 1</div>
+      <div class="progress-wrap"><div id="progress-bar"></div></div>
+      <div class="hud-pill" id="race-status">CORRIDA</div>
+    </section>
+
+    <section id="result-screen" class="overlay result-screen hidden">
+      <div class="result-panel">
+        <div class="result-kicker" id="result-kicker">CORRIDA FINALIZADA</div>
+        <h1 id="result-title">VITÓRIA!</h1>
+        <div id="podium" class="podium"></div>
+        <button id="next-button" class="start-button" type="button">PRÓXIMA ETAPA</button>
+        <button id="replay-button" class="text-button" type="button">JOGAR NOVAMENTE</button>
+      </div>
+    </section>
+    <div class="corner-mark" aria-hidden="true">CMR</div>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
