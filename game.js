@@ -6,10 +6,10 @@ const stage=document.getElementById("stage-label"),status=document.getElementByI
 const start=document.getElementById("start-screen"),result=document.getElementById("result-screen");
 const W=720,H=1600;let dpr=1,scale=1,ox=0,oy=0,last=0,time=0,running=true;
 const racers=[
- {c:"#1466ed",x:338,y:778,phase:0,dir:0},
- {c:"#ffe500",x:427,y:748,phase:1,dir:0},
- {c:"#ed1717",x:305,y:648,phase:2,dir:0},
- {c:"#159b28",x:465,y:648,phase:3,dir:0}
+ {c:"#1466ed",x:78,y:835,phase:0,dir:Math.PI/2},
+ {c:"#ffe500",x:193,y:835,phase:1,dir:Math.PI/2},
+ {c:"#159b28",x:303,y:835,phase:2,dir:Math.PI/2},
+ {c:"#ed1717",x:415,y:835,phase:3,dir:Math.PI/2}
 ];
 const route=[
  [78,850],[78,760],[250,760],[250,850],[320,850],[320,760],[430,760],[430,850],[500,850],[500,760],[600,760],[600,1010],[495,1010],[495,860],[430,860],[430,1075],[335,1075],[335,860],[270,860],[270,1075],[175,1075],[175,860],[110,860],[110,1010],[78,1010],[78,850]
@@ -43,15 +43,15 @@ function board(){
  // lane dividers
  tileWall(110,805,49,271);tileWall(222,805,49,271);tileWall(335,805,49,271);tileWall(448,805,49,271);
  // counter boxes over lanes
- [44,155,268,380].forEach(x=>{rect(x,738,69,68,"#a7a64b","#171717",3);ctx.fillStyle="#f5ed83";ctx.beginPath();ctx.moveTo(x+4,741);ctx.lineTo(x+65,741);ctx.lineTo(x+56,755);ctx.lineTo(x+13,755);ctx.closePath();ctx.fill();ctx.fillStyle="#2b2812";ctx.font="36px Georgia";ctx.textAlign="center";ctx.fillText(String(Math.max(0,29-Math.floor(time*1.3))),x+34,789)});
+ [44,155,268,380].forEach(x=>{rect(x,738,69,68,"#a7a64b","#171717",3);ctx.fillStyle="#f5ed83";ctx.beginPath();ctx.moveTo(x+4,741);ctx.lineTo(x+65,741);ctx.lineTo(x+56,755);ctx.lineTo(x+13,755);ctx.closePath();ctx.fill();ctx.fillStyle="#2b2812";ctx.font="36px Georgia";ctx.textAlign="center";ctx.fillText(String(Math.max(0,29-Math.floor((time%18)*1.65))),x+34,789)});
  // finish checker at right edge and red arrows
  for(let y=405;y<444;y+=9)for(let x=664;x<676;x+=9){ctx.fillStyle=((Math.floor(y/9)+Math.floor(x/9))%2)?"#fff":"#111";ctx.fillRect(x,y,9,9)}
  [[656,333],[656,512]].forEach(([x,y])=>{ctx.fillStyle="#8c222d";ctx.beginPath();ctx.moveTo(x-15,y);ctx.lineTo(x+13,y-15);ctx.lineTo(x+13,y+15);ctx.closePath();ctx.fill()});
 }
 function arrow(r){ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.dir);ctx.shadowColor="#0005";ctx.shadowBlur=3;ctx.shadowOffsetY=2;ctx.fillStyle=r.c;ctx.strokeStyle="#111";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-19,-16);ctx.lineTo(8,-16);ctx.lineTo(8,-23);ctx.lineTo(34,0);ctx.lineTo(8,23);ctx.lineTo(8,15);ctx.lineTo(-19,15);ctx.closePath();ctx.fill();ctx.stroke();ctx.shadowColor="transparent";ctx.fillStyle="#fff";ctx.fillRect(-10,-8,9,9);ctx.fillRect(4,-8,9,9);ctx.fillStyle="#111";ctx.fillRect(-7,-6,4,5);ctx.fillRect(7,-6,4,5);ctx.restore()}
-function update(dt){time+=dt;racers.forEach((r,i)=>{let d=(time*(22+i*1.2)+i*92)%(route.length*75),idx=Math.floor(d/75),t=(d%75)/75,a=route[idx%route.length],b=route[(idx+1)%route.length];r.x=a[0]+(b[0]-a[0])*t;r.y=a[1]+(b[1]-a[1])*t;r.dir=Math.atan2(b[1]-a[1],b[0]-a[0])});bar.style.width=((time%23)/23*100)+"%"}
+function update(dt){time+=dt;const progress=(time%18)/18;racers.forEach((r,i)=>{r.x=[78,193,303,415][i]+Math.sin(time*2+i)*2;r.y=824+progress*238;r.dir=Math.PI/2+Math.sin(time*3+i)*.08});bar.style.width=(progress*100)+"%";status.textContent="CORRIDA";stage.textContent="ETAPA 1"}
 function frame(ts){let now=ts/1000,dt=Math.min(.05,last?now-last:0);last=now;if(running)update(dt);ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle="#fff3c0";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.setTransform(scale,0,0,scale,ox,oy);board();racers.forEach(arrow);ctx.setTransform(1,0,0,1,0,0);requestAnimationFrame(frame)}
 function startGame(){time=0;running=true;start.classList.add("hidden");hud.classList.remove("hidden");result.classList.add("hidden");stage.textContent="ETAPA 1";status.textContent="CORRIDA"}
 document.getElementById("start-button").addEventListener("click",startGame);
-window.addEventListener("resize",resize,{passive:true});resize();hud.classList.remove("hidden");start.classList.add("hidden");requestAnimationFrame(frame);
+window.addEventListener("resize",resize,{passive:true});resize();hud.classList.add("hidden");start.classList.add("hidden");requestAnimationFrame(frame);
 })();
