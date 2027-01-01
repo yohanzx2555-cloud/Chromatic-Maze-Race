@@ -300,6 +300,7 @@
     drawScene(now);
     requestAnimationFrame(frame);
   }
+  preparePath();
   requestAnimationFrame(frame);
 
   startButton.addEventListener("click", setupRace);
