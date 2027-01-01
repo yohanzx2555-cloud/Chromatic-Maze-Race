@@ -1,28 +1,57 @@
 (() => {
 "use strict";
 const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
-const start=document.getElementById("start-screen"),hud=document.getElementById("race-hud");
-const stageLabel=document.getElementById("stage-label"),status=document.getElementById("race-status"),bar=document.getElementById("progress-bar");
-const result=document.getElementById("result-screen"),title=document.getElementById("result-title"),kicker=document.getElementById("result-kicker"),podium=document.getElementById("podium");
-const next=document.getElementById("next-button"),replay=document.getElementById("replay-button");
-const W=720,H=1600,ROAD=78;
-const path=[[ -25,710],[108,710],[108,790],[265,790],[265,695],[360,695],[360,850],[490,850],[490,745],[655,745],[655,960],[710,960],[710,1010],[425,1010],[425,1058],[235,1058],[235,1010],[165,1010],[165,1058],[35,1058],[35,1010],[20,1010],[20,960],[110,960],[110,915],[295,915],[295,960],[365,960],[365,890],[555,890],[555,960],[710,960]];
-let segments=[],length=0,racers=[],obstacles=[],elapsed=0,finished=false,last=0,scale=1,ox=0,oy=0;
-const colors=[{c:"#29a9f4",d:"#0876b9"},{c:"#ffd12e",d:"#bd8c12"},{c:"#34d477",d:"#138c4b"},{c:"#f34850",d:"#b92032"}];
-function resize(){const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*d);canvas.height=Math.round(r.height*d);scale=Math.min(canvas.width/W,canvas.height/H);ox=(canvas.width-W*scale)/2;oy=(canvas.height-H*scale)/2}
-function build(){segments=[];length=0;for(let i=1;i<path.length;i++){let a=path[i-1],b=path[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);segments.push({a,b,l,start:length,angle:Math.atan2(b[1]-a[1],b[0]-a[0])});length+=l}}
-function at(d,lane=0){d=Math.max(0,Math.min(length,d));let s=segments.find(x=>d<=x.start+x.l)||segments[segments.length-1],t=Math.max(0,Math.min(1,(d-s.start)/s.l));return{x:s.a[0]+(s.b[0]-s.a[0])*t-Math.sin(s.angle)*lane,y:s.a[1]+(s.b[1]-s.a[1])*t+Math.cos(s.angle)*lane,a:s.angle}}
-function startRace(){elapsed=0;finished=false;racers=colors.map((v,i)=>({...v,d:-i*13,lane:(i-1.5)*12,speed:65+Math.random()*7,done:false}));obstacles=[.18,.32,.48,.63,.77,.9].map((v,i)=>{let p=at(length*v);return{...p,phase:i}});result.classList.add("hidden");start.classList.add("hidden");hud.classList.remove("hidden");stageLabel.textContent="ETAPA 1";status.textContent="CORRIDA";bar.style.width="0%"}
-function roundedPath(){ctx.beginPath();path.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p))}
-function background(){ctx.fillStyle="#c9cbd0";ctx.fillRect(0,0,W,H);ctx.strokeStyle="rgba(255,255,255,.12)";ctx.lineWidth=1;for(let x=0;x<W;x+=21){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=21){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}}
-function road(){ctx.lineJoin="round";ctx.lineCap="round";roundedPath();ctx.strokeStyle="#a8a9b0";ctx.lineWidth=ROAD+12;ctx.stroke();roundedPath();ctx.strokeStyle="#f0f0f2";ctx.lineWidth=ROAD+6;ctx.stroke();roundedPath();ctx.strokeStyle="#30223f";ctx.lineWidth=ROAD;ctx.stroke();roundedPath();ctx.setLineDash([9,13]);ctx.strokeStyle="rgba(255,255,255,.09)";ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([])}
-function triangle(o){ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.a);ctx.fillStyle="#171322";ctx.beginPath();ctx.moveTo(-12,-6);ctx.lineTo(-8,-10);ctx.lineTo(8,-10);ctx.lineTo(12,-6);ctx.lineTo(12,6);ctx.lineTo(8,10);ctx.lineTo(-8,10);ctx.lineTo(-12,6);ctx.closePath();ctx.fill();ctx.fillStyle="#ffad43";ctx.beginPath();ctx.moveTo(-6,-5);ctx.lineTo(7,0);ctx.lineTo(-6,6);ctx.closePath();ctx.fill();ctx.restore()}
-function gate(){let p=at(length-5);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);for(let x=-8;x<=8;x+=8)for(let y=-ROAD/2;y<ROAD/2;y+=8){ctx.fillStyle=((x+y/8)%2===0)?"#fff":"#171322";ctx.fillRect(x,y,8,8)}ctx.restore()}
-function ball(r,t){let p=at(r.d,r.lane),bob=Math.sin(t*5+r.lane)*1.2;ctx.save();ctx.translate(p.x,p.y+bob);ctx.rotate(p.a);ctx.fillStyle="rgba(0,0,0,.22)";ctx.beginPath();ctx.ellipse(2,5,9,7,0,0,Math.PI*2);ctx.fill();let g=ctx.createRadialGradient(-4,-5,1,0,0,12);g.addColorStop(0,"#ffffffaa");g.addColorStop(.23,r.c);g.addColorStop(1,r.darker||r.d);ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,8.5,0,Math.PI*2);ctx.fill();ctx.restore()}
-function draw(t){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle="#c9cbd0";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.setTransform(scale,0,0,scale,ox,oy);background();road();obstacles.forEach(o=>triangle(o));gate();racers.forEach(r=>ball(r,t));ctx.setTransform(1,0,0,1,0,0)}
-function update(dt){elapsed+=dt;racers.forEach(r=>{if(r.done)return;let slow=obstacles.some(o=>Math.abs(o.x-at(r.d).x)<18&&Math.abs(o.y-at(r.d).y)<18);r.d+=(slow?38:r.speed)*dt;if(r.d>=length){r.d=length;r.done=true}});bar.style.width=(Math.max(...racers.map(r=>r.d))/length*100)+"%";if(racers.every(r=>r.done))end()}
-function end(){if(finished)return;finished=true;hud.classList.add("hidden");result.classList.remove("hidden");title.textContent="CHEGADA!";kicker.textContent="ETAPA 1 CONCLUÍDA";podium.innerHTML="";racers.slice().sort((a,b)=>b.d-a.d).forEach((r,i)=>{let e=document.createElement("div");e.className="podium-item";e.innerHTML='<div class="podium-dot"></div><span class="podium-place">'+(i+1)+'º LUGAR</span>';e.querySelector(".podium-dot").style.background=r.c;podium.append(e)});next.textContent="JOGAR NOVAMENTE"}
-function frame(ts){let now=ts/1000,dt=Math.min(.04,last?now-last:0);last=now;if(!finished)update(dt);draw(now);requestAnimationFrame(frame)}
-window.addEventListener("resize",resize,{passive:true});resize();build();startRace();requestAnimationFrame(frame);
-document.getElementById("start-button").addEventListener("click",startRace);replay.addEventListener("click",startRace);next.addEventListener("click",startRace);document.addEventListener("visibilitychange",()=>last=0);
+const hud=document.getElementById("race-hud"),bar=document.getElementById("progress-bar");
+const stage=document.getElementById("stage-label"),status=document.getElementById("race-status");
+const start=document.getElementById("start-screen"),result=document.getElementById("result-screen");
+const W=720,H=1600;let dpr=1,scale=1,ox=0,oy=0,last=0,time=0,running=true;
+const racers=[
+ {c:"#1466ed",x:338,y:778,phase:0,dir:0},
+ {c:"#ffe500",x:427,y:748,phase:1,dir:0},
+ {c:"#ed1717",x:305,y:648,phase:2,dir:0},
+ {c:"#159b28",x:465,y:648,phase:3,dir:0}
+];
+const route=[
+ [78,850],[78,760],[250,760],[250,850],[320,850],[320,760],[430,760],[430,850],[500,850],[500,760],[600,760],[600,1010],[495,1010],[495,860],[430,860],[430,1075],[335,1075],[335,860],[270,860],[270,1075],[175,1075],[175,860],[110,860],[110,1010],[78,1010],[78,850]
+];
+function resize(){let r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.max(1,Math.round(r.width*dpr));canvas.height=Math.max(1,Math.round(r.height*dpr));scale=Math.min(canvas.width/W,canvas.height/H);ox=(canvas.width-W*scale)/2;oy=(canvas.height-H*scale)/2}
+function rect(x,y,w,h,fill,stroke="#171717",lw=2){ctx.fillStyle=fill;ctx.fillRect(x,y,w,h);if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.strokeRect(x,y,w,h)}}
+function tileWall(x,y,w,h){rect(x,y,w,h,"#e9e85a","#171717",2);ctx.save();ctx.beginPath();ctx.rect(x+1,y+1,w-2,h-2);ctx.clip();for(let xx=x+4;xx<x+w;xx+=12){ctx.strokeStyle="#c6c34a";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(xx,y);ctx.lineTo(xx,y+h);ctx.stroke()}for(let yy=y+4;yy<y+h;yy+=12){ctx.strokeStyle="#c6c34a";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,yy);ctx.lineTo(x+w,yy);ctx.stroke()}ctx.restore()}
+function checker(x,y,w,h,cell=21){for(let yy=0;yy<h;yy+=cell)for(let xx=0;xx<w;xx+=cell){ctx.fillStyle=((Math.floor(xx/cell)+Math.floor(yy/cell))%2)?"#eeeae5":"#fff";ctx.fillRect(x+xx,y+yy,Math.min(cell,w-xx),Math.min(cell,h-yy))}}
+function board(){
+ ctx.fillStyle="#fff3c0";ctx.fillRect(0,0,W,H);
+ // olive outer frame and checkerboard field
+ rect(20,286,680,815,"#696b2d","#171717",3);
+ ctx.fillStyle="#77783a";for(let x=24;x<696;x+=42){ctx.fillRect(x,290,38,17);ctx.fillRect(x,1080,38,17)}
+ checker(45,311,630,765,21);
+ // upper winding yellow maze walls
+ tileWall(88,354,48,274);tileWall(177,310,49,228);tileWall(268,354,48,226);tileWall(358,310,48,115);tileWall(358,468,48,112);
+ tileWall(88,580,588,49);
+ // vertical counter column and finish chute
+ rect(492,310,94,272,"#a4a448","#171717",3);
+ ctx.fillStyle="#f7f36d";ctx.beginPath();ctx.moveTo(495,312);ctx.lineTo(583,312);ctx.lineTo(568,365);ctx.lineTo(510,365);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#555322";ctx.font="34px Georgia";ctx.textAlign="center";ctx.fillText("999",539,458);
+ tileWall(586,354,90,48);tileWall(586,445,90,48);tileWall(586,535,90,47);
+ // small checker gate in upper right
+ for(let y=406;y<444;y+=9)for(let x=664;x<676;x+=9){ctx.fillStyle=((y/9+x/9|0)%2)?"#111":"#fff";ctx.fillRect(x,y,9,9)}
+ // mid horizontal passage and long right turn
+ tileWall(43,670,588,48);tileWall(583,670,48,362);
+ // bottom checker chamber with purple race lanes
+ checker(44,719,630,357,21);
+ ctx.fillStyle="#b66af0";ctx.fillRect(44,805,207,271);
+ ctx.fillRect(271,805,64,271);ctx.fillRect(384,805,64,271);
+ // lane dividers
+ tileWall(110,805,49,271);tileWall(222,805,49,271);tileWall(335,805,49,271);tileWall(448,805,49,271);
+ // counter boxes over lanes
+ [44,155,268,380].forEach(x=>{rect(x,738,69,68,"#a7a64b","#171717",3);ctx.fillStyle="#f5ed83";ctx.beginPath();ctx.moveTo(x+4,741);ctx.lineTo(x+65,741);ctx.lineTo(x+56,755);ctx.lineTo(x+13,755);ctx.closePath();ctx.fill();ctx.fillStyle="#2b2812";ctx.font="36px Georgia";ctx.textAlign="center";ctx.fillText(String(Math.max(0,29-Math.floor(time*1.3))),x+34,789)});
+ // finish checker at right edge and red arrows
+ for(let y=405;y<444;y+=9)for(let x=664;x<676;x+=9){ctx.fillStyle=((Math.floor(y/9)+Math.floor(x/9))%2)?"#fff":"#111";ctx.fillRect(x,y,9,9)}
+ [[656,333],[656,512]].forEach(([x,y])=>{ctx.fillStyle="#8c222d";ctx.beginPath();ctx.moveTo(x-15,y);ctx.lineTo(x+13,y-15);ctx.lineTo(x+13,y+15);ctx.closePath();ctx.fill()});
+}
+function arrow(r){ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.dir);ctx.shadowColor="#0005";ctx.shadowBlur=3;ctx.shadowOffsetY=2;ctx.fillStyle=r.c;ctx.strokeStyle="#111";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-19,-16);ctx.lineTo(8,-16);ctx.lineTo(8,-23);ctx.lineTo(34,0);ctx.lineTo(8,23);ctx.lineTo(8,15);ctx.lineTo(-19,15);ctx.closePath();ctx.fill();ctx.stroke();ctx.shadowColor="transparent";ctx.fillStyle="#fff";ctx.fillRect(-10,-8,9,9);ctx.fillRect(4,-8,9,9);ctx.fillStyle="#111";ctx.fillRect(-7,-6,4,5);ctx.fillRect(7,-6,4,5);ctx.restore()}
+function update(dt){time+=dt;racers.forEach((r,i)=>{let d=(time*(22+i*1.2)+i*92)%(route.length*75),idx=Math.floor(d/75),t=(d%75)/75,a=route[idx%route.length],b=route[(idx+1)%route.length];r.x=a[0]+(b[0]-a[0])*t;r.y=a[1]+(b[1]-a[1])*t;r.dir=Math.atan2(b[1]-a[1],b[0]-a[0])});bar.style.width=((time%23)/23*100)+"%"}
+function frame(ts){let now=ts/1000,dt=Math.min(.05,last?now-last:0);last=now;if(running)update(dt);ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle="#fff3c0";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.setTransform(scale,0,0,scale,ox,oy);board();racers.forEach(arrow);ctx.setTransform(1,0,0,1,0,0);requestAnimationFrame(frame)}
+function startGame(){time=0;running=true;start.classList.add("hidden");hud.classList.remove("hidden");result.classList.add("hidden");stage.textContent="ETAPA 1";status.textContent="CORRIDA"}
+document.getElementById("start-button").addEventListener("click",startGame);
+window.addEventListener("resize",resize,{passive:true});resize();hud.classList.remove("hidden");start.classList.add("hidden");requestAnimationFrame(frame);
 })();
