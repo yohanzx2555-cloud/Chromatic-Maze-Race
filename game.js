@@ -4,7 +4,7 @@ const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
 const hud=document.getElementById("race-hud"),bar=document.getElementById("progress-bar");
 const stage=document.getElementById("stage-label"),status=document.getElementById("race-status");
 const start=document.getElementById("start-screen"),result=document.getElementById("result-screen");
-const W=720,H=1600;let dpr=1,scale=1,ox=0,oy=0,last=0,time=0,running=true;
+const W=720,H=1600;let dpr=1,scale=1,ox=0,oy=0,last=0,time=0,running=true;\nconst blocks=[{x:44,hp:29,flash:0},{x:155,hp:29,flash:0},{x:268,hp:29,flash:0},{x:380,hp:29,flash:0}];
 const racers=[
  {c:"#1466ed",x:78,y:835,phase:0,dir:Math.PI/2},
  {c:"#ffe500",x:193,y:835,phase:1,dir:Math.PI/2},
@@ -43,15 +43,15 @@ function board(){
  // lane dividers
  tileWall(110,805,49,271);tileWall(222,805,49,271);tileWall(335,805,49,271);tileWall(448,805,49,271);
  // counter boxes over lanes
- [44,155,268,380].forEach(x=>{rect(x,738,69,68,"#a7a64b","#171717",3);ctx.fillStyle="#f5ed83";ctx.beginPath();ctx.moveTo(x+4,741);ctx.lineTo(x+65,741);ctx.lineTo(x+56,755);ctx.lineTo(x+13,755);ctx.closePath();ctx.fill();ctx.fillStyle="#2b2812";ctx.font="36px Georgia";ctx.textAlign="center";ctx.fillText(String(Math.max(0,29-Math.floor((time%18)*1.65))),x+34,789)});
+ blocks.forEach(b=>{if(b.hp<=0)return;rect(b.x,738,69,68,b.flash>0?"#d7ce59":"#a7a64b","#171717",3);ctx.fillStyle="#f5ed83";ctx.beginPath();ctx.moveTo(b.x+4,741);ctx.lineTo(b.x+65,741);ctx.lineTo(b.x+56,755);ctx.lineTo(b.x+13,755);ctx.closePath();ctx.fill();ctx.fillStyle="#2b2812";ctx.font="36px Georgia";ctx.textAlign="center";ctx.fillText(String(b.hp),b.x+34,789)});
  // finish checker at right edge and red arrows
  for(let y=405;y<444;y+=9)for(let x=664;x<676;x+=9){ctx.fillStyle=((Math.floor(y/9)+Math.floor(x/9))%2)?"#fff":"#111";ctx.fillRect(x,y,9,9)}
  [[656,333],[656,512]].forEach(([x,y])=>{ctx.fillStyle="#8c222d";ctx.beginPath();ctx.moveTo(x-15,y);ctx.lineTo(x+13,y-15);ctx.lineTo(x+13,y+15);ctx.closePath();ctx.fill()});
 }
 function arrow(r){ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.dir);ctx.shadowColor="#0005";ctx.shadowBlur=3;ctx.shadowOffsetY=2;ctx.fillStyle=r.c;ctx.strokeStyle="#111";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-19,-16);ctx.lineTo(8,-16);ctx.lineTo(8,-23);ctx.lineTo(34,0);ctx.lineTo(8,23);ctx.lineTo(8,15);ctx.lineTo(-19,15);ctx.closePath();ctx.fill();ctx.stroke();ctx.shadowColor="transparent";ctx.fillStyle="#fff";ctx.fillRect(-10,-8,9,9);ctx.fillRect(4,-8,9,9);ctx.fillStyle="#111";ctx.fillRect(-7,-6,4,5);ctx.fillRect(7,-6,4,5);ctx.restore()}
-function update(dt){time+=dt;const progress=(time%18)/18;racers.forEach((r,i)=>{r.x=[78,193,303,415][i]+Math.sin(time*2+i)*2;r.y=824+progress*238;r.dir=Math.PI/2+Math.sin(time*3+i)*.08});bar.style.width=(progress*100)+"%";status.textContent="CORRIDA";stage.textContent="ETAPA 1"}
+function update(dt){time+=dt;racers.forEach(r=>{const left=[45,159,271,384][r.lane]+13,right=[110,222,335,448][r.lane]-13,top=817,bottom=1060;r.hit=Math.max(0,r.hit-dt);const nx=r.x+r.vx*dt,ny=r.y+r.vy*dt;if(nx<left){r.x=left+(left-nx);r.vx=Math.abs(r.vx)}else if(nx>right){r.x=right-(nx-right);r.vx=-Math.abs(r.vx)}else r.x=nx;if(ny<top){r.y=top+(top-ny);r.vy=Math.abs(r.vy);const b=blocks[r.lane];if(b.hp>0&&r.hit<=0){b.hp=Math.max(0,b.hp-1);b.flash=.16;r.hit=.22}}else if(ny>bottom){r.y=bottom-(ny-bottom);r.vy=-Math.abs(r.vy)}else r.y=ny;r.dir=Math.atan2(r.vy,r.vx)});blocks.forEach(b=>b.flash=Math.max(0,b.flash-dt));const hp=blocks.reduce((n,b)=>n+b.hp,0);bar.style.width=((1-hp/116)*100)+"%";status.textContent=hp===0?"BLOCOS DESTRUÍDOS":"CORRIDA";stage.textContent="ETAPA 1"}
 function frame(ts){let now=ts/1000,dt=Math.min(.05,last?now-last:0);last=now;if(running)update(dt);ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle="#fff3c0";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.setTransform(scale,0,0,scale,ox,oy);board();racers.forEach(arrow);ctx.setTransform(1,0,0,1,0,0);requestAnimationFrame(frame)}
-function startGame(){time=0;running=true;start.classList.add("hidden");hud.classList.remove("hidden");result.classList.add("hidden");stage.textContent="ETAPA 1";status.textContent="CORRIDA"}
+function startGame(){time=0;blocks.forEach(b=>{b.hp=29;b.flash=0});racers.forEach((r,i)=>{r.x=[78,193,303,415][i];r.y=850;r.vx=[72,-68,75,-70][i];r.vy=[-145,-152,-138,-148][i];r.hit=0});running=true;start.classList.add("hidden");hud.classList.remove("hidden");result.classList.add("hidden");stage.textContent="ETAPA 1";status.textContent="CORRIDA"}
 document.getElementById("start-button").addEventListener("click",startGame);
 window.addEventListener("resize",resize,{passive:true});resize();hud.classList.add("hidden");start.classList.add("hidden");requestAnimationFrame(frame);
 })();
